@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Stamp Museum: A Four-Generation Collection</title>
+<meta name="description" content="A walkable 3D museum preserving a four-generation family collection of 50 historical stamps.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,600;1,500&family=EB+Garamond:wght@400;500&display=swap">
+<style>
+/* Layout: full-screen WebGL room, small bronze controls in the corners, parchment viewer on top. */
+:root{
+  --espresso:#121512; --walnut:#241c14; --bronze:#9a733f; --gold:#cfa960; --beige:#ece2c8; --olive:#5d5f3a;
+  --display:"Cinzel","Cormorant Garamond",Georgia,serif;
+  --head:"Cormorant Garamond",Georgia,serif;
+  --body:"EB Garamond",Georgia,serif;
+  color-scheme:dark;
+}
+html,body{height:100%;overflow:hidden;background:var(--espresso);color:var(--beige);font-family:var(--body);font-size:16px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl.drag{cursor:grabbing}
+#gl.hot{cursor:pointer}
+button{font:600 14px var(--head);letter-spacing:.04em;color:var(--beige);background:linear-gradient(#473522ee,#221911ee);border:1px solid var(--bronze);border-radius:3px;box-shadow:inset 0 0 0 2px #170f0a,inset 0 0 0 3px #8c6a3f66,0 4px 14px #0008;padding:9px 14px;cursor:pointer;min-height:40px}
+button:hover{border-color:var(--gold);color:#fff4d8}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.hud{position:fixed;z-index:3}
+#brand{padding:6px 12px;background:#1a120ce0;border:1px solid #8c6a3f;left:max(16px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 8px);font:700 15px var(--display);color:var(--gold);text-shadow:0 2px 8px #000;pointer-events:none;letter-spacing:.06em}
+#where{display:block;font:500 italic 16px var(--head);color:var(--beige);margin-top:2px;letter-spacing:0}
+#tools{right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;gap:8px}
+#map{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:132px;height:104px;cursor:pointer}
+#prompt{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 132px);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+#joy{left:max(22px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:112px;height:112px;border-radius:50%;border:1px solid var(--bronze);background:#170f0a88;box-shadow:inset 0 0 0 6px #8c6a3f33;touch-action:none}
+#knob{position:absolute;left:34px;top:34px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d79a,#8c6a3f 60%,#3c2a16)}
+.panel{position:fixed;z-index:6;right:max(16px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 62px);width:min(320px,calc(100vw - 32px));max-height:calc(100% - 90px);overflow:auto;padding:16px;background:#1a120cf5;border:1px solid var(--bronze);box-shadow:inset 0 0 0 3px #170f0a,inset 0 0 0 4px #8c6a3f66,0 12px 40px #000a;box-sizing:border-box}
+.panel h2{font:700 14px var(--display);color:var(--gold);margin:0 0 10px;letter-spacing:.06em}
+.panel h3{font:600 17px var(--head);margin:14px 0 4px}
+.panel p{margin:6px 0;line-height:1.45}
+.panel .row{display:block;width:100%;text-align:left;margin:4px 0;box-shadow:none;font-weight:500;font-family:var(--body);font-size:15px;min-height:36px;padding:6px 10px}
+.panel .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;background:radial-gradient(ellipse at center,#140f0caa,#090705f5);transition:opacity 1s,visibility 1s;text-align:center}
+#intro.gone{opacity:0;visibility:hidden}
+.plaque{max-width:460px;padding:34px 26px 28px;background:linear-gradient(#241911f2,#130d09f7);border:2px solid var(--bronze);box-shadow:inset 0 0 0 5px #140e0a,inset 0 0 0 6px var(--gold),0 20px 60px #000c}
+.plaque h1{font:700 clamp(28px,8vw,42px)/1.15 var(--display);color:var(--gold);margin:0;text-wrap:balance}
+.plaque .sub{font:500 italic 20px/1.35 var(--head);margin:14px 0 18px;text-wrap:balance}
+.plaque .note{font-size:15px;line-height:1.5;color:#c9b894;margin:0 0 12px;border-top:1px solid #8c6a3f88;padding-top:14px}
+.plaque .legacy-line{font:italic 16px/1.4 var(--head);color:#d8c49a;margin:0 0 6px}
+.plaque .collection-dates{font:11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:#b9945c;margin:0 0 18px}
+.heritage-date-note{font:italic 13px/1.45 var(--body)!important;color:#a99575;text-align:center;margin-top:-4px!important}
+.intro-actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+#heritageOpen{font-size:12px;letter-spacing:.1em;padding:12px 16px;background:linear-gradient(#34271bee,#19120dee);}
+#enter{font:700 15px var(--display);letter-spacing:.14em;padding:14px 28px}
+#enter:disabled{opacity:.6;cursor:wait}
+
+#heritage{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:#080604d9;backdrop-filter:blur(5px);animation:fade .35s ease}
+#heritage[hidden]{display:none!important}
+.heritage-card{position:relative;width:min(680px,100%);max-height:min(86vh,900px);overflow:auto;box-sizing:border-box;padding:clamp(22px,5vw,42px);background:linear-gradient(145deg,#2a1d13,#130d09 72%);border:2px solid #a98248;box-shadow:inset 0 0 0 5px #120b07,inset 0 0 0 6px #c49b58,0 24px 80px #000d;color:var(--beige)}
+.heritage-card h2{font:700 clamp(21px,4vw,30px)/1.2 var(--display);text-align:center;color:var(--gold);margin:8px 36px 4px}
+.heritage-card .heritage-sub{font:italic 19px var(--head);text-align:center;color:#e3d3b1;margin:0 0 22px}
+.heritage-card p{font:17px/1.55 var(--body);margin:0 0 13px}
+.heritage-kicker{text-align:center;color:#b9945c;font:11px var(--display);letter-spacing:.2em}
+.heritage-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0 20px}
+.heritage-step{border-top:1px solid #a98248;padding:12px 8px 0;text-align:center}
+.heritage-step .num{display:inline-grid;place-items:center;width:27px;height:27px;border:1px solid #b9945c;border-radius:50%;color:#e4c47e;font:13px var(--display);margin-bottom:8px}
+.heritage-step strong{display:block;color:#e1c17d;font:600 15px var(--head);margin-bottom:5px}
+.heritage-step span{display:block;color:#d1c2a4;font:14px/1.35 var(--body)}
+.heritage-preservation{border-top:1px solid #8c6a3f88;padding-top:14px;color:#cdbb96;font-style:italic;text-align:center}
+#heritageClose{display:block;margin:20px auto 0;min-width:120px}
+@media(max-width:560px){.plaque{padding:26px 18px 22px}.intro-actions{flex-direction:column}#enter,#heritageOpen{width:min(100%,270px)}.heritage-timeline{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}.heritage-card{padding:24px 18px}}
+
+#viewer{position:fixed;inset:0;z-index:8;background:#090705;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);animation:fade .6s ease;transition:opacity .45s}
+#viewer.out{opacity:0;pointer-events:none}
+@keyframes fade{from{opacity:0}}
+#stage{position:relative;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center;cursor:zoom-in;min-height:0;padding-bottom:56px}
+#big{max-width:88%;max-height:88%;border:10px solid #9a7840;border-image:linear-gradient(135deg,#f1dca0,#7a5a2c 35%,#d8b974 60%,#5a3f1c) 1;box-shadow:0 20px 60px #000;user-select:none;-webkit-user-drag:none;will-change:transform}
+#zoombar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}
+#card{background:linear-gradient(160deg,#efe2c2,#d9c49a);color:#2a1a0e;padding:28px 24px;overflow:auto;border-left:6px double var(--bronze);min-height:0}
+#card .kicker{font:700 12px var(--display);color:#6d4d22;letter-spacing:.1em}
+#card h2{font:600 32px/1.1 var(--head);margin:8px 0 14px;text-wrap:balance}
+#card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0 0 16px;border-block:1px solid #8c6a3f;padding:10px 0;font-size:15px}
+#card dt{font-style:italic;color:#6d4d22}#card dd{margin:0}
+#card p{font-size:18px;line-height:1.55;margin:0 0 20px}
+#card .acts{display:flex;gap:8px;flex-wrap:wrap}
+#tour{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);width:min(520px,calc(100vw - 32px));box-sizing:border-box;padding:12px 14px;background:#1a120cf2;border:1px solid var(--bronze);text-align:center}
+#tour p{margin:0 0 10px;line-height:1.4;max-height:24vh;overflow:auto}
+#tour div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#heat,#bye{position:fixed;inset:0;z-index:9;background:#090705ee;overflow:auto;padding:calc(env(safe-area-inset-top,0px) + 16px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px))}
+.sheet{max-width:620px;margin:0 auto;padding:20px 16px;background:#1a120c;border:1px solid var(--bronze);text-align:center}
+.sheet h2{font:700 18px var(--display);color:var(--gold);margin:0 0 8px;letter-spacing:.06em}
+.sheet p{margin:0 0 12px;line-height:1.45}
+#hMap,#byeMap{width:100%;height:auto;display:block}
+#bye .sheet{max-width:460px}
+#bye{animation:fade .8s ease}
+.sheet table{width:100%;border-collapse:collapse;margin:12px 0;text-align:left;font-variant-numeric:tabular-nums}
+.sheet th{font:600 15px var(--head);color:var(--gold)}.sheet th,.sheet td{padding:4px 6px;border-bottom:1px solid #8c6a3f55}
+.sheet textarea{width:100%;box-sizing:border-box;background:#0d0805;color:var(--beige);border:1px solid var(--bronze);margin-bottom:10px}
+.sheet .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (max-width:760px){
+  #tools{left:max(16px,env(safe-area-inset-left,0px));right:auto;top:calc(env(safe-area-inset-top,0px) + 72px)!important;flex-wrap:wrap;gap:6px!important;max-width:calc(100vw - 32px)}
+  #tools button{font-size:12px;min-height:36px;padding:6px 8px!important}
+  .panel{top:calc(env(safe-area-inset-top,0px) + 120px);max-height:calc(100% - 140px)}
+  #brand{max-width:none!important}
+  #viewer{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #card{border-left:0;border-top:6px double var(--bronze);max-height:42vh;padding:18px 16px}
+  #card h2{font-size:26px}#card p{font-size:16px}
+  #brand{font-size:12px;max-width:42vw}
+  #tools button{padding:8px 10px}
+  #map{width:104px;height:82px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+</head>
+<body>
+<canvas id="gl" aria-label="3D view of the stamp museum. Use arrow keys or W A S D to walk, drag to look around."></canvas>
+
+<div class="hud" id="brand" hidden>STAMP MUSEUM<span id="where"></span></div>
+<div class="hud" id="tools" hidden><button id="bTour">Guided tour</button><button id="bMusic" aria-pressed="false">♫ Off</button><button id="bHeat">Heatmap</button><button id="bDir">Directory</button><button id="bHelp" aria-label="Help and controls">Help</button></div>
+<canvas class="hud" id="map" width="264" height="208" hidden aria-label="Floor plan"></canvas>
+<button class="hud" id="prompt" hidden></button>
+<div class="hud" id="tour" hidden><p id="tourText" aria-live="polite"></p><div><button id="tPause">Pause</button><button id="tNext">Next</button><button id="tEnd">End tour</button></div></div>
+<div id="heat" hidden role="dialog" aria-modal="true" aria-labelledby="hTitle"><div class="sheet">
+  <h2 id="hTitle">VISITOR HEATMAP</h2>
+  <p id="hNote">Brighter places are where you spent more time. Recorded only in this browser, and never sent anywhere. The guided tour is not counted.</p>
+  <canvas id="hMap" width="780" height="600" aria-label="Floor plan showing where time was spent"></canvas>
+  <table><thead><tr><th>Stamp</th><th>Time looking</th><th>Close-ups</th></tr></thead><tbody id="hRows"></tbody></table>
+  <textarea id="hData" rows="5" readonly hidden aria-label="Recorded data"></textarea>
+  <div class="acts"><button id="hSave">Download heatmap data</button><button id="hClear">Clear recording</button><button id="hClose">Close</button></div>
+</div></div>
+<div class="hud" id="joy" hidden aria-label="Walking joystick"><div id="knob"></div></div>
+
+<div class="panel" id="dir" hidden><h2>COLLECTION DIRECTORY</h2><div id="dirList"></div>
+  <div class="acts"><button id="bExit">Leave the museum</button><button id="bHome">Return to entrance</button><button id="bCenter">Recenter view</button></div></div>
+<div class="panel" id="help" hidden><h2>HOW TO VISIT</h2>
+  <p><b>Walk</b>: W A S D or arrow keys. On a phone, use the round joystick.</p>
+  <p><b>Look</b>: drag anywhere (including up toward the suspended overhead stamps). <b>Zoom</b>: mouse wheel.</p>
+  <p><b>Inspect stamp</b>: click or tap any wall frame or hanging stamp. Enter opens the one you face.</p>
+  <p><b>Close</b>: Esc or the Close button. You stay right where you stopped.</p>
+  <p><b>Tour</b>: Guided tour walks you section-by-section past nearby stamps in each group. Moving on your own ends it.</p>
+  <p><b>Leave</b>: walk into the entrance doorway or tap it.</p>
+  <p><b>Jump</b>: open the Directory, or tap any marker on the floor plan.</p></div>
+
+<div id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div id="stage"><img id="big" alt="">
+    <div id="zoombar"><button id="zOut" aria-label="Zoom out">Zoom −</button><button id="zIn" aria-label="Zoom in">Zoom +</button><button id="zFit">Fit</button></div>
+  </div>
+  <div id="card">
+    <div class="kicker" id="vKick"></div><h2 id="vTitle"></h2>
+    <dl><dt>Section</dt><dd id="vSec"></dd><dt>Origin</dt><dd id="vOrig"></dd><dt>Denomination</dt><dd id="vDenom"></dd><dt>Issue date</dt><dd id="vYear"></dd><dt>Display</dt><dd id="vDisp"></dd></dl>
+    <p id="vDesc"></p>
+    <div class="acts"><button id="vPrev">Previous</button><button id="vNext">Next</button><button id="vClose">Close</button></div>
+  </div>
+</div>
+
+<div id="bye" hidden role="dialog" aria-modal="true" aria-labelledby="byeTitle"><div class="sheet">
+  <h2 id="byeTitle">THANK YOU FOR VISITING</h2>
+  <p>Thank you for exploring this four-generation family collection.</p>
+  <canvas id="byeMap" width="520" height="400" aria-label="Heatmap of your visit"></canvas>
+  <p>Your visit as a heatmap. It stays on your device unless you save and share it.</p>
+  <textarea id="bData" rows="4" readonly hidden aria-label="Heatmap data"></textarea>
+  <div class="acts"><button id="bSave">Download heatmap data</button><button id="bBack">Walk back in</button></div>
+</div></div>
+
+<div id="intro"><div class="plaque">
+  <h1>STAMP MUSEUM</h1>
+  <p class="sub">“The World in Stamps, an international collection, c. 1930s to 1980s.”</p>
+  <p class="note" id="note">Welcome, visitor. Wander among salon-framed wall specimens and illuminated overhead stamps, and click any piece to read its story.</p>
+  <p class="legacy-line">A four-generation family collection, preserved across time.</p><p class="collection-dates">An international collection · c. 1930s to 1980s</p>
+  <div class="intro-actions"><button id="heritageOpen" type="button">OUR HERITAGE</button><button id="enter" disabled>MOUNTING THE STAMPS…</button></div>
+</div></div>
+<div id="heritage" hidden role="dialog" aria-modal="true" aria-labelledby="heritageTitle">
+  <section class="heritage-card">
+    <div class="heritage-kicker">THE STORY BEHIND THE COLLECTION</div>
+    <h2 id="heritageTitle">A LEGACY ACROSS GENERATIONS</h2>
+    <p class="heritage-sub">Four Generations. One Preserved History.</p>
+    <p>What began with my great-grandfather, the first Muslim matriculate of our locality, has grown into a philatelic collection spanning four generations of our family.</p>
+    <p>Passed down from my great-grandfather to my grandfather, and from my father to me, these stamps have remained a cherished family heirloom.</p>
+    <p>Each stamp holds significance beyond its design, offering a tangible glimpse into history that has been carefully preserved, protected, and passed on. Today, that legacy continues.</p>
+    <div class="heritage-timeline" aria-label="Four generations of custodians">
+      <div class="heritage-step"><span class="num">01</span><strong>Great-grandfather</strong><span>Original collector and first Muslim matriculate of our locality.</span></div>
+      <div class="heritage-step"><span class="num">02</span><strong>Grandfather</strong><span>Next custodian of the inherited collection.</span></div>
+      <div class="heritage-step"><span class="num">03</span><strong>Father</strong><span>Continued the family's preservation of the stamps.</span></div>
+      <div class="heritage-step"><span class="num">04</span><strong>Present Generation</strong><span>Current custodian, continuing the legacy.</span></div>
+    </div>
+    <p class="heritage-preservation">The collection has been preserved in its sealed condition and passed down through four generations.</p><p class="heritage-date-note">Dates shown for individual stamps refer to their issue dates; they do not indicate when each stamp entered the family collection.</p>
+    <button id="heritageClose" type="button">RETURN TO ENTRANCE</button>
+  </section>
+</div>
+
+<script src="artworks.js"></script>
+<script src="music.js"></script>
+<script src="gallery.js"></script>
+
+</body>
+</html>
