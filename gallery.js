@@ -1119,21 +1119,29 @@ function build() {
 function floorShadow(m, x, z, rx, rz) { quad(m, [x - rx, .012, z + rz], [x + rx, .012, z + rz], [x + rx, .012, z - rz], [x - rx, .012, z - rz], { lit: [1, 1, 1] }); }
 
 /* ---- Wall-mounted salon stamp frame ---- */
-/* Museum grade for the 3D stamp display copy only (the full scan in the close-up viewer is untouched):
-   a deeper tone, a soft vignette and recessed-edge shadows give the stamps depth under the gallery lighting. */
-function gradeStamp(g, cw, ch) {
-  g.globalCompositeOperation = 'multiply'; g.fillStyle = '#c2b7a8'; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over';
-  const m = Math.min(cw, ch);
-  const vg = g.createRadialGradient(cw / 2, ch / 2, m * .3, cw / 2, ch / 2, Math.hypot(cw, ch) * .56);
-  vg.addColorStop(0, 'rgba(10,6,3,0)'); vg.addColorStop(1, 'rgba(10,6,3,.58)');
-  g.fillStyle = vg; g.fillRect(0, 0, cw, ch);
-  const e = Math.max(3, Math.round(m * .04)), edge = (x0, y0, x1, y1, rx, ry, rw, rh) => {
-    const gr = g.createLinearGradient(x0, y0, x1, y1);
-    gr.addColorStop(0, 'rgba(6,3,1,.55)'); gr.addColorStop(1, 'rgba(6,3,1,0)');
-    g.fillStyle = gr; g.fillRect(rx, ry, rw, rh);
-  };
-  edge(0, 0, 0, e, 0, 0, cw, e); edge(0, ch, 0, ch - e, 0, ch - e, cw, e);
-  edge(0, 0, e, 0, 0, 0, e, ch); edge(cw, 0, cw - e, 0, cw - e, 0, e, ch);
+/* ---- Basic photo edit for the stamps shown in the gallery (display copy only; the close-up viewer keeps the untouched scan) ----
+   brightness -10%, contrast +10%, saturation +12%, plus a soft "clarity" (local contrast) boost. Pure pixel maths so it works in every browser. */
+const STAMP_EDIT = { brightness: 0.90, contrast: 1.10, saturation: 1.12, clarity: 0.35 };
+function enhanceStamp(g, cw, ch, src) {
+  g.drawImage(src, 0, 0, cw, ch);
+  try {
+    const E = STAMP_EDIT, f = 8, sw = Math.max(2, Math.round(cw / f)), sh = Math.max(2, Math.round(ch / f));
+    const lo = document.createElement('canvas'); lo.width = sw; lo.height = sh;
+    const lg = lo.getContext('2d'); lg.imageSmoothingEnabled = true; lg.imageSmoothingQuality = 'high'; lg.drawImage(g.canvas, 0, 0, sw, sh);
+    const bl = document.createElement('canvas'); bl.width = cw; bl.height = ch;
+    const bg = bl.getContext('2d'); bg.imageSmoothingEnabled = true; bg.imageSmoothingQuality = 'high'; bg.drawImage(lo, 0, 0, cw, ch);
+    const A = g.getImageData(0, 0, cw, ch), a = A.data, b = bg.getImageData(0, 0, cw, ch).data;
+    for (let i = 0; i < a.length; i += 4) {
+      let r = a[i], gr = a[i + 1], bu = a[i + 2];
+      r += E.clarity * (r - b[i]); gr += E.clarity * (gr - b[i + 1]); bu += E.clarity * (bu - b[i + 2]);
+      r *= E.brightness; gr *= E.brightness; bu *= E.brightness;
+      r = (r - 128) * E.contrast + 128; gr = (gr - 128) * E.contrast + 128; bu = (bu - 128) * E.contrast + 128;
+      const l = .299 * r + .587 * gr + .114 * bu;
+      r = l + (r - l) * E.saturation; gr = l + (gr - l) * E.saturation; bu = l + (bu - l) * E.saturation;
+      a[i] = r < 0 ? 0 : r > 255 ? 255 : r; a[i + 1] = gr < 0 ? 0 : gr > 255 ? 255 : gr; a[i + 2] = bu < 0 ? 0 : bu > 255 ? 255 : bu;
+    }
+    g.putImageData(A, 0, 0);
+  } catch (e) { /* if the browser blocks pixel access, the unedited stamp is shown */ }
 }
 
 function makeWallStamp(o, mm) {
@@ -1141,7 +1149,7 @@ function makeWallStamp(o, mm) {
   const src = o.source;
   const P = frameAt(pos, n);
   const scale = Math.min(1, 1024 / Math.max(src.width, src.height));
-  const small = draw(Math.max(2, Math.round(src.width * scale)), Math.max(2, Math.round(src.height * scale)), (g, cw, ch) => { g.filter = 'saturate(1.035) contrast(1.04) brightness(1.005)'; g.drawImage(src, 0, 0, cw, ch); g.filter = 'none'; gradeStamp(g, cw, ch); });
+  const small = draw(Math.max(2, Math.round(src.width * scale)), Math.max(2, Math.round(src.height * scale)), (g, cw, ch) => enhanceStamp(g, cw, ch, src));
   const m = material(texture(small), { glow: 0.08 });
   const rows = 6;
   for (let j = 0; j < rows; j++) {
@@ -1178,7 +1186,7 @@ function makeHangingStamp(o, mm, rigY) {
   const src = o.source;
   const { P, r, u, fwd } = frame3D(pos, n, [0, 1, 0]);
   const scale = Math.min(1, 1024 / Math.max(src.width, src.height));
-  const small = draw(Math.max(2, Math.round(src.width * scale)), Math.max(2, Math.round(src.height * scale)), (g, cw, ch) => { g.filter = 'saturate(1.035) contrast(1.04) brightness(1.005)'; g.drawImage(src, 0, 0, cw, ch); g.filter = 'none'; gradeStamp(g, cw, ch); });
+  const small = draw(Math.max(2, Math.round(src.width * scale)), Math.max(2, Math.round(src.height * scale)), (g, cw, ch) => enhanceStamp(g, cw, ch, src));
 
   // Every part of a hanging stamp lives in its own moving materials so the whole piece can sway from the ceiling
   o.dynMats = [];
