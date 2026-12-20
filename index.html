@@ -6,8 +6,8 @@
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Stamp Museum: A Four-Generation Collection</title>
-<meta name="description" content="A walkable 3D museum preserving a four-generation family collection of 50 historical stamps.">
+<title>Stamp Museum: A Three-Generation Collection</title>
+<meta name="description" content="A walkable 3D museum preserving a three-generation family collection of 50 historical stamps.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Cormorant+Garamond:ital,wght@0,600;1,500&family=EB+Garamond:wght@400;500&display=swap">
 <style>
 /* Layout: full-screen WebGL room, small bronze controls in the corners, parchment viewer on top. */
@@ -39,18 +39,20 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .panel p{margin:6px 0;line-height:1.45}
 .panel .row{display:block;width:100%;text-align:left;margin:4px 0;box-shadow:none;font-weight:500;font-family:var(--body);font-size:15px;min-height:36px;padding:6px 10px}
 .panel .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;background:radial-gradient(ellipse at center,#140f0caa,#090705f5);transition:opacity 1s,visibility 1s;text-align:center}
+#intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));box-sizing:border-box;background:radial-gradient(ellipse at center,#140f0caa,#090705f5);transition:opacity 1s,visibility 1s;text-align:center}
 #intro.gone{opacity:0;visibility:hidden}
-.plaque{max-width:460px;padding:34px 26px 28px;background:linear-gradient(#241911f2,#130d09f7);border:2px solid var(--bronze);box-shadow:inset 0 0 0 5px #140e0a,inset 0 0 0 6px var(--gold),0 20px 60px #000c}
+.plaque{margin:auto;max-width:460px;padding:26px 18px 22px;background:linear-gradient(#241911f2,#130d09f7);border:2px solid var(--bronze);box-shadow:inset 0 0 0 5px #140e0a,inset 0 0 0 6px var(--gold),0 20px 60px #000c}
 .plaque h1{font:700 clamp(28px,8vw,42px)/1.15 var(--display);color:var(--gold);margin:0;text-wrap:balance}
 .plaque .sub{font:500 italic 20px/1.35 var(--head);margin:14px 0 18px;text-wrap:balance}
 .plaque .note{font-size:15px;line-height:1.5;color:#c9b894;margin:0 0 12px;border-top:1px solid #8c6a3f88;padding-top:14px}
 .plaque .legacy-line{font:italic 16px/1.4 var(--head);color:#d8c49a;margin:0 0 6px}
 .plaque .collection-dates{font:11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:#b9945c;margin:0 0 18px}
 .heritage-date-note{font:italic 13px/1.45 var(--body)!important;color:#a99575;text-align:center;margin-top:-4px!important}
-.intro-actions{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
-#heritageOpen{font-size:12px;letter-spacing:.1em;padding:12px 16px;background:linear-gradient(#34271bee,#19120dee);}
+.intro-actions{display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:center;align-items:center;gap:10px}
+.intro-actions>button{width:min(100%,270px);box-sizing:border-box}
+#heritageOpen{font-size:14px;letter-spacing:.12em;padding:14px 16px;background:linear-gradient(#34271bee,#19120dee);}
 #enter{font:700 15px var(--display);letter-spacing:.14em;padding:14px 28px}
+#enter,#heritageOpen{width:min(100%,270px)}
 #enter:disabled{opacity:.6;cursor:wait}
 
 #heritage{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;background:#080604d9;backdrop-filter:blur(5px);animation:fade .35s ease}
@@ -68,6 +70,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .heritage-preservation{border-top:1px solid #8c6a3f88;padding-top:14px;color:#cdbb96;font-style:italic;text-align:center}
 #heritageClose{display:block;margin:20px auto 0;min-width:120px}
 @media(max-width:560px){.plaque{padding:26px 18px 22px}.intro-actions{flex-direction:column}#enter,#heritageOpen{width:min(100%,270px)}.heritage-timeline{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px}.heritage-card{padding:24px 18px}}
+@media(max-height:520px){#intro{padding-top:max(8px,env(safe-area-inset-top,0px));padding-bottom:8px}.plaque{padding:14px 20px 14px;max-width:520px}.plaque h1{font-size:26px}.plaque .sub{font-size:15px;margin:6px 0 8px}.plaque .note{font-size:13px;line-height:1.35;margin:0 0 6px;padding-top:8px}.plaque .legacy-line{font-size:13px;margin:0 0 4px}.plaque .collection-dates{font-size:10px;margin:0 0 10px}.intro-actions{gap:8px}#heritageOpen{padding:10px 16px}#enter{padding:11px 28px}}
 
 #viewer{position:fixed;inset:0;z-index:8;background:#090705;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);animation:fade .6s ease;transition:opacity .45s}
 #viewer.out{opacity:0;pointer-events:none}
@@ -155,7 +158,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
 <div id="bye" hidden role="dialog" aria-modal="true" aria-labelledby="byeTitle"><div class="sheet">
   <h2 id="byeTitle">THANK YOU FOR VISITING</h2>
-  <p>Thank you for exploring this four-generation family collection.</p>
+  <p>Thank you for exploring this three-generation family collection.</p>
   <canvas id="byeMap" width="520" height="400" aria-label="Heatmap of your visit"></canvas>
   <p>Your visit as a heatmap. It stays on your device unless you save and share it.</p>
   <textarea id="bData" rows="4" readonly hidden aria-label="Heatmap data"></textarea>
@@ -166,24 +169,25 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   <h1>STAMP MUSEUM</h1>
   <p class="sub">“The World in Stamps, an international collection, c. 1930s to 1980s.”</p>
   <p class="note" id="note">Welcome, visitor. Wander among salon-framed wall specimens and illuminated overhead stamps, and click any piece to read its story.</p>
-  <p class="legacy-line">A four-generation family collection, preserved across time.</p><p class="collection-dates">An international collection · c. 1930s to 1980s</p>
+  <p class="legacy-line">A three-generation family collection, preserved across time.</p><p class="collection-dates">An international collection · c. 1930s to 1980s</p>
   <div class="intro-actions"><button id="heritageOpen" type="button">OUR HERITAGE</button><button id="enter" disabled>MOUNTING THE STAMPS…</button></div>
 </div></div>
 <div id="heritage" hidden role="dialog" aria-modal="true" aria-labelledby="heritageTitle">
   <section class="heritage-card">
     <div class="heritage-kicker">THE STORY BEHIND THE COLLECTION</div>
     <h2 id="heritageTitle">A LEGACY ACROSS GENERATIONS</h2>
-    <p class="heritage-sub">Four Generations. One Preserved History.</p>
-    <p>What began with my great-grandfather, the first Muslim matriculate of our locality, has grown into a philatelic collection spanning four generations of our family.</p>
-    <p>Passed down from my great-grandfather to my grandfather, and from my father to me, these stamps have remained a cherished family heirloom.</p>
+    <p class="heritage-sub">Three Generations. One Preserved History.</p>
+    <p>This collection was begun by my uncle, guided by my grandfather, his father, and supported by his brothers. Our family has lovingly preserved it ever since, across three generations.</p>
+    <p>Most of the stamps here have travelled the world by post and carry their original postmarks, a quiet record of the journeys they once made.</p>
+    <p>This museum presents only a small selection of what our family has kept safe.</p>
     <p>Each stamp holds significance beyond its design, offering a tangible glimpse into history that has been carefully preserved, protected, and passed on. Today, that legacy continues.</p>
-    <div class="heritage-timeline" aria-label="Four generations of custodians">
-      <div class="heritage-step"><span class="num">01</span><strong>Great-grandfather</strong><span>Original collector and first Muslim matriculate of our locality.</span></div>
-      <div class="heritage-step"><span class="num">02</span><strong>Grandfather</strong><span>Next custodian of the inherited collection.</span></div>
-      <div class="heritage-step"><span class="num">03</span><strong>Father</strong><span>Continued the family's preservation of the stamps.</span></div>
-      <div class="heritage-step"><span class="num">04</span><strong>Present Generation</strong><span>Current custodian, continuing the legacy.</span></div>
+    <div class="heritage-timeline" aria-label="Custodians of the collection">
+      <div class="heritage-step"><span class="num">01</span><strong>My Grandfather</strong><span>Guided the collection.</span></div>
+      <div class="heritage-step"><span class="num">02</span><strong>My Uncle</strong><span>Initiated it.</span></div>
+      <div class="heritage-step"><span class="num">03</span><strong>My Father and brothers</strong><span>Supported it and kept it safe.</span></div>
+      <div class="heritage-step"><span class="num">04</span><strong>Present Generation</strong><span>Preserving it for the next generation.</span></div>
     </div>
-    <p class="heritage-preservation">The collection has been preserved in its sealed condition and passed down through four generations.</p><p class="heritage-date-note">Dates shown for individual stamps refer to their issue dates; they do not indicate when each stamp entered the family collection.</p>
+    <p class="heritage-preservation">The collection has been preserved with care, and will be entrusted to the next generation.</p>
     <button id="heritageClose" type="button">RETURN TO ENTRANCE</button>
   </section>
 </div>

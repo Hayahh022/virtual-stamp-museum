@@ -1,11 +1,8 @@
 # Virtual Stamp Museum: The World in Stamps
 
-An interactive 3D museum that displays 50 stamps (c. 1930s to 1980s) from a family collection preserved across four generations. It runs in the browser using JavaScript and WebGL2, with no external libraries.
+An interactive 3D museum that displays 50 stamps (c. 1930s to 1980s) from a family collection preserved across three generations. It runs in the browser using JavaScript and WebGL2, with no external libraries.
 
 **Author:** Hayah Jamima, Jyothi Engineering College
-
-**Live Demo:**
-https://hayahh022.github.io/virtual-stamp-museum/
 
 ![Inside the Virtual Stamp Museum: wall-mounted and hanging stamp frames in an oval gallery](screenshots/gallery-view.jpg)
 

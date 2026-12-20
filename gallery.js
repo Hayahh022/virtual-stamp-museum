@@ -1119,13 +1119,30 @@ function build() {
 function floorShadow(m, x, z, rx, rz) { quad(m, [x - rx, .012, z + rz], [x + rx, .012, z + rz], [x + rx, .012, z - rz], [x - rx, .012, z - rz], { lit: [1, 1, 1] }); }
 
 /* ---- Wall-mounted salon stamp frame ---- */
+/* Museum grade for the 3D stamp display copy only (the full scan in the close-up viewer is untouched):
+   a deeper tone, a soft vignette and recessed-edge shadows give the stamps depth under the gallery lighting. */
+function gradeStamp(g, cw, ch) {
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = '#c2b7a8'; g.fillRect(0, 0, cw, ch); g.globalCompositeOperation = 'source-over';
+  const m = Math.min(cw, ch);
+  const vg = g.createRadialGradient(cw / 2, ch / 2, m * .3, cw / 2, ch / 2, Math.hypot(cw, ch) * .56);
+  vg.addColorStop(0, 'rgba(10,6,3,0)'); vg.addColorStop(1, 'rgba(10,6,3,.58)');
+  g.fillStyle = vg; g.fillRect(0, 0, cw, ch);
+  const e = Math.max(3, Math.round(m * .04)), edge = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, 'rgba(6,3,1,.55)'); gr.addColorStop(1, 'rgba(6,3,1,0)');
+    g.fillStyle = gr; g.fillRect(rx, ry, rw, rh);
+  };
+  edge(0, 0, 0, e, 0, 0, cw, e); edge(0, ch, 0, ch - e, 0, ch - e, cw, e);
+  edge(0, 0, e, 0, 0, 0, e, ch); edge(cw, 0, cw - e, 0, cw - e, 0, e, ch);
+}
+
 function makeWallStamp(o, mm) {
   const { n, pos, w, h } = o;
   const src = o.source;
   const P = frameAt(pos, n);
   const scale = Math.min(1, 1024 / Math.max(src.width, src.height));
-  const small = draw(Math.max(2, Math.round(src.width * scale)), Math.max(2, Math.round(src.height * scale)), (g, cw, ch) => { g.filter = 'saturate(1.035) contrast(1.04) brightness(1.005)'; g.drawImage(src, 0, 0, cw, ch); g.filter = 'none'; });
-  const m = material(texture(small), { glow: 0.14 });
+  const small = draw(Math.max(2, Math.round(src.width * scale)), Math.max(2, Math.round(src.height * scale)), (g, cw, ch) => { g.filter = 'saturate(1.035) contrast(1.04) brightness(1.005)'; g.drawImage(src, 0, 0, cw, ch); g.filter = 'none'; gradeStamp(g, cw, ch); });
+  const m = material(texture(small), { glow: 0.08 });
   const rows = 6;
   for (let j = 0; j < rows; j++) {
     const y = -h / 2 + h * j / rows, Y = y + h / rows, a = .92 + .16 * (j / rows), b = .92 + .16 * ((j + 1) / rows);
@@ -1161,13 +1178,13 @@ function makeHangingStamp(o, mm, rigY) {
   const src = o.source;
   const { P, r, u, fwd } = frame3D(pos, n, [0, 1, 0]);
   const scale = Math.min(1, 1024 / Math.max(src.width, src.height));
-  const small = draw(Math.max(2, Math.round(src.width * scale)), Math.max(2, Math.round(src.height * scale)), (g, cw, ch) => { g.filter = 'saturate(1.035) contrast(1.04) brightness(1.005)'; g.drawImage(src, 0, 0, cw, ch); g.filter = 'none'; });
+  const small = draw(Math.max(2, Math.round(src.width * scale)), Math.max(2, Math.round(src.height * scale)), (g, cw, ch) => { g.filter = 'saturate(1.035) contrast(1.04) brightness(1.005)'; g.drawImage(src, 0, 0, cw, ch); g.filter = 'none'; gradeStamp(g, cw, ch); });
 
   // Every part of a hanging stamp lives in its own moving materials so the whole piece can sway from the ceiling
   o.dynMats = [];
   const dyn = (tex, opt) => { const x = material(tex, opt); x.dyn = true; o.dynMats.push(x); return x; };
   // Backlit exhibition glow so hanging stamps illuminate like illuminated philatelic panels
-  const m = dyn(texture(small), { glow: 0.72 });
+  const m = dyn(texture(small), { glow: 0.5 });
   const bronze = dyn(mm.bronze.tex, { shine: mm.bronze.shine });
   const glowMat = dyn(mm.lightboxGlow.tex, { glow: mm.lightboxGlow.glow });
   const cord = dyn(mm.cord.tex, { shine: mm.cord.shine });
@@ -1406,7 +1423,7 @@ function fillViewer(o) {
   if ($('vSec')) $('vSec').textContent = a.section || 'Archive';
   $('vOrig').textContent = a.countryOrOrigin || 'Unindexed Origin';
   $('vDenom').textContent = a.denomination || '—';
-  $('vYear').textContent = `Issue date: ${a.year || 'Date not established'}`;
+  $('vYear').textContent = a.year || 'Date not established';
   $('vDisp').textContent = `${dispLabel}${a.size ? ' · ' + a.size : ''}`;
   $('vDesc').textContent = a.story || a.description || '';
   view.s = 1; view.x = view.y = 0; applyZoom(); $('card').scrollTop = 0;
